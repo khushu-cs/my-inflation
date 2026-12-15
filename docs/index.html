@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Inflation: what prices did to your budget</title>
+<meta name="description" content="Put in what you spend each month and see your own inflation rate, worked out from 13 official price indexes from the Bureau of Labor Statistics.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;800&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="who" href="https://khushu-cs.github.io/">Khushi Patel</a>
+  <nav><a href="#over-time">Over time</a><a href="#raise">Your pay</a><a href="#compare">Compare</a><a href="#whatif">What if</a><a href="#movers">This year</a><a href="#how">How it works</a><a href="https://github.com/khushu-cs/my-inflation">Code</a></nav>
+</header>
+
+<main>
+<section class="intro">
+  <h1>Inflation is an average. Your bills aren&rsquo;t.</h1>
+  <p class="lede">The headline number mixes everyone's spending together. Put in roughly what you spend in a month, and this works out how much <em>your</em> costs have gone up, using the same price indexes the government uses for the official one.</p>
+</section>
+
+<section class="calc" aria-label="Inflation calculator">
+  <form class="budget" id="budget" onsubmit="return false">
+    <div class="budget-head">
+      <h2>Your month</h2>
+      <p>Rough numbers are fine. Leave out what you don't spend on.</p>
+      <div class="presets" role="group" aria-label="Start from an example">
+        <span>Start from:</span>
+        <button type="button" data-preset="student">Student renting</button>
+        <button type="button" data-preset="family">Family, two cars</button>
+        <button type="button" data-preset="retired">Retired homeowner</button>
+        <button type="button" data-preset="clear" class="quiet">Clear</button>
+      </div>
+    </div>
+    <div id="rows"></div>
+    <div class="total-row"><span>Total per month</span><b id="total">$0</b></div>
+  </form>
+
+  <aside class="result" id="result" aria-live="polite">
+    <label class="since">Since
+      <select id="from"></select>
+    </label>
+    <div class="big">
+      <div class="you"><span class="k">Your prices</span><span class="v" id="youPct">&ndash;</span></div>
+      <div class="off"><span class="k">Official CPI</span><span class="v" id="offPct">&ndash;</span></div>
+    </div>
+    <div class="vs" id="vsBars"></div>
+    <p class="sentence" id="sentence"></p>
+    <p class="yearly" id="yearly"></p>
+    <button type="button" class="share" id="share">Copy a link to this budget</button>
+    <p class="fine">Through <span id="through"></span>. Your numbers stay in your browser.</p>
+  </aside>
+</section>
+
+<section id="over-time" class="sec">
+  <h2>Your prices against the official number</h2>
+  <p class="sec-lede" id="overLede">Both lines start at 100 in the month you picked. When yours is above the dashed line, your costs have risen faster than the national average.</p>
+  <div class="chart-box"><svg id="chart" role="img" aria-label="Your price index against the official CPI over time"></svg><div class="tip" id="chartTip" hidden></div></div>
+</section>
+
+<section class="sec split">
+  <div>
+    <h2>Where your increase comes from</h2>
+    <p class="sec-lede">Each bar is how many percentage points of your total increase one category is responsible for. A big bill with a small price rise can matter more than a small bill that doubled.</p>
+    <div id="contrib"></div>
+  </div>
+  <div id="receipt" class="receipt-wrap">
+    <div class="receipt" aria-label="Your monthly spending then and now">
+      <p class="r-title">SAME MONTH, TWO PRICES</p>
+      <p class="r-sub" id="rSub"></p>
+      <div class="r-head"><span>ITEM</span><span id="rThen">THEN</span><span>NOW</span></div>
+      <div id="rLines"></div>
+      <div class="r-tot"><span>TOTAL</span><span id="rT0"></span><span id="rT1"></span></div>
+      <p class="r-diff" id="rDiff"></p>
+      <p class="r-foot">Prices from the BLS Consumer Price Index.<br>Thank you for shopping in the economy.</p>
+    </div>
+  </div>
+</section>
+
+<section id="raise" class="sec raise">
+  <div class="raise-grid">
+    <div>
+      <h2>Did your pay keep up?</h2>
+      <p class="sec-lede">Put in your pay before tax, back then and now. Hourly, monthly or yearly all work, as long as both numbers use the same one.</p>
+      <div class="pay-in">
+        <label><span>Pay in <b class="fromLab"></b></span><div class="money"><span>$</span><input id="payThen" type="number" inputmode="numeric" min="0" placeholder="52000"></div></label>
+        <label><span>Pay now</span><div class="money"><span>$</span><input id="payNow" type="number" inputmode="numeric" min="0" placeholder="61000"></div></label>
+      </div>
+    </div>
+    <div class="verdict" id="verdict" aria-live="polite"></div>
+  </div>
+</section>
+
+<section id="compare" class="sec">
+  <h2>Two households, same prices</h2>
+  <p class="sec-lede">Everyone in the country faced the same price changes. What they spend on decides how hard it hit. Pick any two budgets, including yours.</p>
+  <div class="cmp-pick">
+    <label class="pa"><span class="key a"></span><select id="cmpA"></select></label>
+    <span class="vs-word">against</span>
+    <label class="pb"><span class="key b"></span><select id="cmpB"></select></label>
+  </div>
+  <div class="cmp-grid">
+    <div class="hh a" id="hhA"></div>
+    <div class="hh b" id="hhB"></div>
+    <div class="cmp-chart"><svg id="cmpChart" role="img" aria-label="The two households' prices over time"></svg></div>
+  </div>
+</section>
+
+<section id="whatif" class="sec">
+  <div class="wi-head">
+    <div>
+      <h2>What if prices keep moving?</h2>
+      <p class="sec-lede">Takes your month from the top of the page and asks what it would cost a year from now. Start from a scenario, then drag any line.</p>
+    </div>
+    <div class="wi-result" id="wiResult" aria-live="polite"></div>
+  </div>
+  <div class="presets wi-scen" role="group" aria-label="Scenarios">
+    <button type="button" data-scen="repeat">The last 12 months repeat</button>
+    <button type="button" data-scen="gas">Gas spikes 30%</button>
+    <button type="button" data-scen="rent">Rent jumps 10%</button>
+    <button type="button" data-scen="calm">A calm 2% year</button>
+  </div>
+  <div id="wiRows" class="wi-rows"></div>
+</section>
+
+<section id="movers" class="sec">
+  <h2>Biggest movers this year</h2>
+  <p class="sec-lede" id="moversLede"></p>
+  <div id="moversList" class="movers"></div>
+</section>
+
+<section id="prices" class="sec">
+  <h2>Every price in the tool, since 2000</h2>
+  <p class="sec-lede">Each card is one official index, scaled so the month you picked is 100. The shaded stretch is your period. Click a card to see it large.</p>
+  <div class="cards" id="cards"></div>
+</section>
+
+<section id="how" class="sec how">
+  <h2>How it works</h2>
+  <div class="how-grid">
+    <div>
+      <h3>The math</h3>
+      <p>Each line of your budget is matched to a Consumer Price Index from the Bureau of Labor Statistics. You type what you spend now; for each line I work back to what the same things cost in your start month, using how much that index has risen. Compare the two totals and that's your rate. It's the same fixed-basket idea the official CPI uses, just with your basket instead of the national one.</p>
+      <p>A fixed-rate mortgage payment doesn't change, so it counts as 0%. Rent is tracked with the index for rent of a primary residence. Car insurance, repairs and transit share the broad transportation index, which also includes fuel and vehicle prices, so it's an approximation.</p>
+    </div>
+    <div>
+      <h3>What it can't tell you</h3>
+      <p>These are national averages for urban areas. Rents in Jersey City and in rural Ohio don't move the same way. It also assumes you buy the same things as before; in real life people switch to cheaper brands or drive less when prices jump, which softens the hit.</p>
+      <h3>A gap in the data</h3>
+      <p>The 2025 federal shutdown stopped price collection, and BLS never published October 2025 for most of these indexes. The tool leaves that month blank rather than guessing, and you can't pick it as a start month.</p>
+    </div>
+    <div>
+      <h3>Sources</h3>
+      <p>Seasonally adjusted CPI-U indexes from the U.S. Bureau of Labor Statistics, downloaded through FRED (Federal Reserve Bank of St. Louis), January 2000 to <span id="through2"></span>. Thirteen series; the codes are listed in the <a href="https://github.com/khushu-cs/my-inflation">README</a>.</p>
+      <p>Example budgets and the what-if scenarios are made up to show how different lives are hit differently. They aren't survey data or forecasts.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p>Built by <a href="https://khushu-cs.github.io/">Khushi Patel</a>. The code is <a href="https://github.com/khushu-cs/my-inflation">on GitHub</a>, and I'm on <a href="https://www.linkedin.com/in/khushi-patel-458190285">LinkedIn</a>.</p>
+</footer>
+<div class="mini" id="mini" aria-hidden="true"></div>
+<script src="app.js"></script>
+</body>
+</html>
