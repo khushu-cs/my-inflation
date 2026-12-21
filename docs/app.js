@@ -44,8 +44,23 @@
   const CARD_NAMES = { rent: "Rent", groceries: "Groceries", eatout: "Eating out", gas: "Gasoline", power: "Electricity", transport: "Transportation", usedcar: "Used cars", health: "Health care", clothes: "Clothes", fun: "Recreation", phone: "Phone, internet, school", all: "All items (official CPI)" };
 
   let D, budget = {}, from = "2020-01", activePreset = "student", expanded = null;
+  // Area: "us" uses the national indexes, "ny" swaps in the New York-Newark-Jersey City ones.
+  // Where BLS has no area index (used cars, and electricity after 2024) the national one stays, and is flagged.
+  let area = "us", NAT = null, NATN = null;
+  const AREA_NAME = { us: "the whole US", ny: "the New York area" };
+  const fallback = k => area === "ny" && !D.ny.series[k];
+  const offName = () => (area === "ny" ? "New York-area CPI" : "Official CPI");
+  function setArea(a) {
+    area = a === "ny" && D.ny ? "ny" : "us";
+    D.series = {}; D.names = {};
+    Object.keys(NAT).forEach(k => {
+      const useNy = area === "ny" && D.ny.series[k];
+      D.series[k] = useNy ? D.ny.series[k] : NAT[k];
+      D.names[k] = useNy ? D.ny.names[k] : NATN[k];
+    });
+  }
 
-  fetch("data/cpi.json").then(r => r.json()).then(d => { D = d; init(); })
+  fetch("data/cpi.json").then(r => r.json()).then(d => { D = d; NAT = d.series; NATN = d.names; init(); })
     .catch(() => { $("#sentence").textContent = "The price data didn't load. Open the page through a web server, not straight from disk."; });
 
   const idx = d => D.dates.indexOf(d);
@@ -59,6 +74,7 @@
     const hasBudget = CATS.some(c => q.has(c.key));
     if (hasBudget) { CATS.forEach(c => { budget[c.key] = Math.max(0, +q.get(c.key) || 0); }); activePreset = null; }
     else budget = Object.assign({}, PRESETS.student);
+    setArea(q.get("area") === "ny" ? "ny" : "us");
     if (fromQ && idx(fromQ) >= 0 && D.series.all[idx(fromQ)] != null && idx(fromQ) < last()) from = fromQ;
     $("#through").textContent = $("#through2").textContent = longLab(D.dates[last()]);
     buildRows(); buildFrom(); buildCards();
@@ -69,6 +85,9 @@
       syncRows(); update();
     }));
     $("#from").addEventListener("change", e => { from = e.target.value; update(); });
+    document.querySelectorAll("[data-area]").forEach(b => b.addEventListener("click", () => {
+      setArea(b.dataset.area); wi = {}; buildCards(); movers(); syncRows(); update();
+    }));
     $("#share").addEventListener("click", share);
     ["#payThen", "#payNow"].forEach(id => $(id).addEventListener("input", raise));
     const opts = Object.entries(HOUSEHOLDS).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join("");
@@ -95,6 +114,10 @@
     });
   }
   function syncRows() {
+    CATS.forEach(c => {
+      const hint = $(`.row[data-k="${c.key}"] .lab small`);
+      if (hint) hint.textContent = c.hint + (c.s && fallback(c.s) ? " (national, no area index after 2024)" : "");
+    });
     CATS.forEach(c => { const v = budget[c.key] || 0; $("#sl-" + c.key).value = v; $("#in-" + c.key).value = v || ""; $("#in-" + c.key).placeholder = "0"; });
   }
   function buildFrom() {
@@ -144,6 +167,9 @@
 
   function update() {
     document.querySelectorAll("[data-preset]").forEach(b => b.setAttribute("aria-pressed", b.dataset.preset === activePreset));
+    document.querySelectorAll("[data-area]").forEach(b => b.setAttribute("aria-pressed", b.dataset.area === area));
+    document.querySelectorAll(".offName").forEach(e => (e.textContent = offName()));
+    $("#overLede").textContent = `Both lines start at 100 in the month you picked. When yours is above the dashed line, your costs have risen faster than ${area === "ny" ? "the New York-area average" : "the national average"}.`;
     const total = CATS.reduce((a, c) => a + (budget[c.key] || 0), 0);
     $("#total").textContent = usd(total);
     const i0 = idx(from), i1 = last(), R = compute(i0, i1);
@@ -156,13 +182,13 @@
       drawChart(null); updateCards(); raise(); compare(); whatIf(); return;
     }
     $("#youPct").textContent = pct(R.you);
-    $("#mini").innerHTML = `<span>You</span> <b>${pct(R.you)}</b> <span>Official ${pct(R.off)}</span> <a href="#result">Details</a>`;
+    $("#mini").innerHTML = `<span>You</span> <b>${pct(R.you)}</b> <span>${area === "ny" ? "NY CPI" : "Official"} ${pct(R.off)}</span> <a href="#result">Details</a>`;
     $("#offPct").textContent = pct(R.off);
     const mx = Math.max(R.you, R.off, 0.01);
-    $("#vsBars").innerHTML = `<div class="b you" style="width:${Math.max(0, R.you) / mx * 100}%" title="Your prices"></div><div class="b off" style="width:${Math.max(0, R.off) / mx * 100}%" title="Official CPI"></div>`;
+    $("#vsBars").innerHTML = `<div class="b you" style="width:${Math.max(0, R.you) / mx * 100}%" title="Your prices"></div><div class="b off" style="width:${Math.max(0, R.off) / mx * 100}%" title="${offName()}"></div>`;
     const gap = R.you - R.off;
-    const cmp = Math.abs(gap) < 0.005 ? "almost exactly in line with the official number"
-      : gap > 0 ? `${(gap * 100).toFixed(1)} points <b>more</b> than the official number` : `${(-gap * 100).toFixed(1)} points <b>less</b> than the official number`;
+    const cmp = Math.abs(gap) < 0.005 ? (area === "ny" ? "almost exactly in line with the area's official number" : "almost exactly in line with the official number")
+      : gap > 0 ? `${(gap * 100).toFixed(1)} points <b>more</b> than ${area === "ny" ? "the area's" : "the"} official number` : `${(-gap * 100).toFixed(1)} points <b>less</b> than ${area === "ny" ? "the area's" : "the"} official number`;
     $("#sentence").innerHTML = `Your month costs <b>${usd(R.total)}</b> now. The same things cost about <b>${usd(R.then)}</b> in ${longLab(from)}. That's ${cmp}.`;
     const ann = Math.pow(1 + R.you, 12 / months) - 1;
     $("#yearly").textContent = months >= 12 ? `About ${pct(ann)} a year. To stay even, your pay would need to have gone up ${pct(R.you, 0).replace("+", "")} over the same time.` : "Less than a year, so there's no yearly rate.";
@@ -231,7 +257,7 @@
     const endY = (arr) => y(arr[arr.length - 1]);
     let yo = endY(off), yy = R ? endY(you) : null;
     if (R && Math.abs(yo - yy) < 18) { if (yy < yo) { yy -= (18 - (yo - yy)) / 2; yo = yy + 18; } else { yo -= (18 - (yy - yo)) / 2; yy = yo + 18; } }
-    el("text", { class: "lab off", x: x(n) + 10, y: yo + 4 }, svg).textContent = "Official " + Math.round(off[off.length - 1]);
+    el("text", { class: "lab off", x: x(n) + 10, y: yo + 4 }, svg).textContent = (area === "ny" ? "NY CPI " : "Official ") + Math.round(off[off.length - 1]);
     if (R) el("text", { class: "lab you", x: x(n) + 10, y: yy + 4 }, svg).textContent = "You " + Math.round(you[you.length - 1]);
     // hover
     const hl = el("line", { class: "hov", y1: P.t, y2: H - P.b, opacity: 0 }, svg);
@@ -245,7 +271,7 @@
       const d = D.dates[i0 + k];
       if (off[k] == null) { tip.innerHTML = `<b>${longLab(d)}</b><br>Not published (2025 shutdown)`; dot.setAttribute("opacity", 0); }
       else {
-        tip.innerHTML = `<b>${longLab(d)}</b><br>` + (R && you[k] != null ? `<i style="background:var(--you)"></i>You ${pct(you[k] / 100 - 1)}<br>` : "") + `<i style="background:var(--off)"></i>Official ${pct(off[k] / 100 - 1)}`;
+        tip.innerHTML = `<b>${longLab(d)}</b><br>` + (R && you[k] != null ? `<i style="background:var(--you)"></i>You ${pct(you[k] / 100 - 1)}<br>` : "") + `<i style="background:var(--off)"></i>${area === "ny" ? "NY-area CPI" : "Official"} ${pct(off[k] / 100 - 1)}`;
         if (R && you[k] != null) { dot.setAttribute("cx", x(k)); dot.setAttribute("cy", y(you[k])); dot.setAttribute("opacity", 1); }
       }
       tip.hidden = false;
@@ -268,9 +294,9 @@
     const ahead = real >= 0;
     const mx = Math.max(payUp, prices, off, 0.01);
     const bar = (cls, label, v) => `<div class="vb"><span>${label}</span><i class="${cls}" style="width:${Math.max(0, v) / mx * 100}%"></i><b>${pct(v)}</b></div>`;
-    box.innerHTML = `<p class="vk">${R ? "Against your prices" : "Against the official CPI"}</p>
+    box.innerHTML = `<p class="vk">${R ? "Against your prices" : "Against the " + offName().replace("Official CPI", "official CPI")}</p>
       <p class="vh ${ahead ? "ahead" : "behind"}">${ahead ? "Ahead" : "Behind"} by ${Math.abs(real * 100).toFixed(1)}%</p>
-      ${bar("pay", "Your pay", payUp)}${bar("you", R ? "Your prices" : "Prices", prices)}${R ? bar("off", "Official CPI", off) : ""}
+      ${bar("pay", "Your pay", payUp)}${bar("you", R ? "Your prices" : "Prices", prices)}${R ? bar("off", offName(), off) : ""}
       <p class="vs-text">To buy what ${usd(a)} bought in ${longLab(from)}, you'd need about <b>${usd(need)}</b> now. You have ${usd(b)}, so you're ${ahead ? "ahead by" : "short by"} <b>${usd(Math.abs(b - need))}</b>.</p>`;
   }
 
@@ -302,7 +328,7 @@
     el("path", { class: "ln off", d: path(off) }, svg);
     const ends = [];
     lines.forEach((L, j) => { if (!L) return; el("path", { class: "ln " + (j ? "hb" : "ha"), d: path(L) }, svg); ends.push([y(L[L.length - 1]), j ? "B" : "A", j ? "lab hb" : "lab ha", Math.round(L[L.length - 1])]); });
-    ends.push([y(off[off.length - 1]), "CPI", "lab off", Math.round(off[off.length - 1])]);
+    ends.push([y(off[off.length - 1]), area === "ny" ? "NY CPI" : "CPI", "lab off", Math.round(off[off.length - 1])]);
     ends.sort((a, b) => a[0] - b[0]); for (let k = 1; k < ends.length; k++) if (ends[k][0] - ends[k - 1][0] < 16) ends[k][0] = ends[k - 1][0] + 16;
     ends.forEach(([yy, t, c, v]) => (el("text", { class: c, x: x(n) + 8, y: yy + 4 }, svg).textContent = `${t} ${v}`));
   }
@@ -342,8 +368,8 @@
   /* ---------- biggest movers ---------- */
   function movers() {
     const i1 = last(), i0 = i1 - 12;
-    $("#moversLede").textContent = `How much each price changed from ${longLab(D.dates[i0])} to ${longLab(D.dates[i1])}, the latest twelve months published. For each $100 you spent on it a year ago, the same things now cost the amount on the right.`;
-    const names = Object.assign({}, CARD_NAMES, { food: "Food overall", energy: "Energy overall", shelter: "Shelter (rent and home-owner costs)" });
+    $("#moversLede").textContent = `How much each price changed ${area === "ny" ? "in the New York area " : ""}from ${longLab(D.dates[i0])} to ${longLab(D.dates[i1])}, the latest twelve months published. For each $100 you spent on it a year ago, the same things now cost the amount on the right.`;
+    const names = Object.assign({}, CARD_NAMES, { all: area === "ny" ? "All items (New York-area CPI)" : CARD_NAMES.all }, { food: "Food overall", energy: "Energy overall", shelter: "Shelter (rent and home-owner costs)" });
     const keys = Object.keys(D.series).filter(k => ratio(k, i0, i1) != null);
     const rows = keys.map(k => {
       const ch = ratio(k, i0, i1) - 1; let pk = i0, lo = i0;
@@ -354,7 +380,7 @@
       else if (ch < -0.005) note = lo === i1 ? "At its lowest point of the year." : `Lowest in ${longLab(D.dates[lo])}.`;
       else if (pk === i1) note = "At its highest point of the year.";
       else note = `Highest in ${longLab(D.dates[pk])}, ${pct(D.series[k][pk] / D.series[k][i0] - 1, 0)} on a year earlier.`;
-      return { k, n: names[k] || k, ch, note };
+      return { k, n: (names[k] || k) + (fallback(k) ? " (national)" : ""), ch, note };
     }).sort((a, b) => b.ch - a.ch);
     const mx = Math.max(...rows.map(r => Math.abs(r.ch)));
     $("#moversList").innerHTML = rows.map(r => `<div class="mv"><div class="mn"><b>${r.n}</b><small>${r.note}</small></div>
@@ -364,7 +390,7 @@
 
   /* ---------- price cards ---------- */
   function buildCards() {
-    $("#cards").innerHTML = CARD_SERIES.map(s => `<button type="button" class="card" data-s="${s}" aria-expanded="false"><div class="top"><b>${CARD_NAMES[s]}</b><span></span></div><small>${D.names[s][0]}, since <em></em></small><svg></svg></button>`).join("");
+    $("#cards").innerHTML = CARD_SERIES.map(s => `<button type="button" class="card" data-s="${s}" aria-expanded="false"><div class="top"><b>${s === "all" && area === "ny" ? "All items (New York-area CPI)" : CARD_NAMES[s]}</b><span></span></div><small>${D.names[s][0]}${fallback(s) ? " (national)" : ""}, since <em></em></small><svg></svg></button>`).join("");
     document.querySelectorAll(".card").forEach(c => c.addEventListener("click", () => {
       expanded = expanded === c.dataset.s ? null : c.dataset.s;
       document.querySelectorAll(".card").forEach(x => x.setAttribute("aria-expanded", x.dataset.s === expanded));
@@ -398,6 +424,7 @@
   /* ---------- share ---------- */
   function share() {
     const q = new URLSearchParams({ from });
+    if (area === "ny") q.set("area", "ny");
     CATS.forEach(c => { if (budget[c.key]) q.set(c.key, budget[c.key]); });
     const url = location.origin + location.pathname + "?" + q.toString();
     history.replaceState(null, "", "?" + q.toString());

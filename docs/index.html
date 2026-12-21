@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My Inflation: what prices did to your budget</title>
 <meta name="description" content="Put in what you spend each month and see your own inflation rate, worked out from 13 official price indexes from the Bureau of Labor Statistics.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Khushi Patel">
+<meta property="og:url" content="https://khushu-cs.github.io/my-inflation/">
+<meta property="og:title" content="My Inflation: what prices did to your budget">
+<meta property="og:description" content="Put in what you spend each month and see your own inflation rate, worked out from 13 official price indexes from the Bureau of Labor Statistics.">
+<meta property="og:image" content="https://khushu-cs.github.io/my-inflation/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://khushu-cs.github.io/my-inflation/img/og.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;800&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
@@ -40,12 +50,17 @@
   </form>
 
   <aside class="result" id="result" aria-live="polite">
+    <div class="area" role="group" aria-label="Whose prices to use">
+      <span>Prices for</span>
+      <button type="button" data-area="us">The whole US</button>
+      <button type="button" data-area="ny">New York&ndash;New Jersey area</button>
+    </div>
     <label class="since">Since
       <select id="from"></select>
     </label>
     <div class="big">
       <div class="you"><span class="k">Your prices</span><span class="v" id="youPct">&ndash;</span></div>
-      <div class="off"><span class="k">Official CPI</span><span class="v" id="offPct">&ndash;</span></div>
+      <div class="off"><span class="k offName">Official CPI</span><span class="v" id="offPct">&ndash;</span></div>
     </div>
     <div class="vs" id="vsBars"></div>
     <p class="sentence" id="sentence"></p>
@@ -148,13 +163,13 @@
     </div>
     <div>
       <h3>What it can't tell you</h3>
-      <p>These are national averages for urban areas. Rents in Jersey City and in rural Ohio don't move the same way. It also assumes you buy the same things as before; in real life people switch to cheaper brands or drive less when prices jump, which softens the hit.</p>
+      <p>The national indexes average every city together, and rents in Jersey City and in rural Ohio don't move the same way. That's why there's a New York&ndash;New Jersey option. It swaps in the indexes BLS publishes for the New York&ndash;Newark&ndash;Jersey City area. BLS has no area index for used cars, and its area electricity index stops after 2024, so those two stay national and are marked. Area indexes aren't seasonally adjusted, so they wobble more from month to month. It also assumes you buy the same things as before; in real life people switch to cheaper brands or drive less when prices jump, which softens the hit.</p>
       <h3>A gap in the data</h3>
       <p>The 2025 federal shutdown stopped price collection, and BLS never published October 2025 for most of these indexes. The tool leaves that month blank rather than guessing, and you can't pick it as a start month.</p>
     </div>
     <div>
       <h3>Sources</h3>
-      <p>Seasonally adjusted CPI-U indexes from the U.S. Bureau of Labor Statistics, downloaded through FRED (Federal Reserve Bank of St. Louis), January 2000 to <span id="through2"></span>. Thirteen series; the codes are listed in the <a href="https://github.com/khushu-cs/my-inflation">README</a>.</p>
+      <p>CPI-U indexes from the U.S. Bureau of Labor Statistics, downloaded through FRED (Federal Reserve Bank of St. Louis), January 2000 to <span id="through2"></span>. Fifteen national series (seasonally adjusted) and thirteen for the New York&ndash;Newark&ndash;Jersey City area (not adjusted). The codes are listed in the <a href="https://github.com/khushu-cs/my-inflation">README</a>.</p>
       <p>Example budgets and the what-if scenarios are made up to show how different lives are hit differently. They aren't survey data or forecasts.</p>
     </div>
   </div>

@@ -61,6 +61,12 @@ h3 { font-size: 18px; font-weight: 600; margin: 0 0 6px; }
 .total-row b { font-weight: 800; }
 
 .result { position: sticky; top: 16px; background: var(--ink); color: #F1F5EF; border-radius: var(--r); padding: 26px; }
+.area { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 14px; font-size: 14px; color: #C9D6CE; }
+.area span { margin-right: 4px; }
+.area button { font: inherit; font-size: 14px; font-weight: 500; color: #F1F5EF; background: transparent; border: 1px solid rgba(241,245,239,.35); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.area button:hover { border-color: #F1F5EF; }
+.area button[aria-pressed="true"] { background: #F1F5EF; border-color: #F1F5EF; color: var(--ink); }
+.area button:focus-visible { outline: 2px solid #FF8597; outline-offset: 2px; }
 .since { display: flex; align-items: center; gap: 10px; font-size: 16px; color: #C9D6CE; }
 .since select { font: inherit; font-weight: 600; font-size: 16px; color: var(--ink); background: #F1F5EF; border: 0; border-radius: 8px; padding: 7px 10px; cursor: pointer; }
 .big { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 22px 0 14px; }
@@ -247,4 +253,4 @@ footer { max-width: var(--max); margin: 0 auto; padding: 28px 24px 48px; border-
 @media (max-width: 560px) { .mv { grid-template-columns: 1fr 90px; } .mt { grid-column: 1 / -1; grid-row: 2; } }
 
 /* aligned digits only where numbers line up in columns (this font also spaces punctuation in tabular mode) */
-.money input, .total-row b, .wr output, .wr .wv, .mp b, .hh li b, .vb b { font-variant-numeric: tabular-nums; }
+.money input, .wr output, .wr .wv, .mp b, .hh li b, .vb b { font-variant-numeric: tabular-nums; }
